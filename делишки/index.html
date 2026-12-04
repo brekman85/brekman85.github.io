@@ -99,7 +99,7 @@ main{max-width:640px;margin:0 auto;padding:calc(10px + var(--top)) 12px calc(120
 .tag.carry{color:var(--warn)} .tag.skip{color:var(--hint)} .tag.moved{color:var(--warn)} .tag.new,.tag.chg{color:var(--accent)} .tag.del{color:var(--danger)}
 .dots{display:inline-flex;gap:4px;margin-left:auto}
 .dots i{width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--hint) 26%,transparent)}
-.dots i.y{background:var(--ok)} .dots i.n{background:color-mix(in srgb,var(--danger) 65%,transparent)} .dots i.s{background:color-mix(in srgb,var(--hint) 60%,transparent)}
+.dots i.y{background:#0aac23} .dots i.n{background:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hint) 85%,transparent)} .dots i.s{background:linear-gradient(transparent 40%,color-mix(in srgb,var(--hint) 70%,transparent) 40% 60%,transparent 60%)}
 .more{border:0;background:none;color:var(--hint);font-size:26px;width:42px;height:46px;border-radius:12px;flex:none}
 .empty,.note-box{background:var(--card);border-radius:18px;padding:18px;color:var(--hint);text-align:center;font-size:16px}
 .warn{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:15.5px;border-left:5px solid var(--warn)}
@@ -122,6 +122,48 @@ main{max-width:640px;margin:0 auto;padding:calc(10px + var(--top)) 12px calc(120
 .form input{font:inherit;font-size:18px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:13px}
 .form .row{display:flex;gap:10px} .form .row label{flex:1}
 .form button.primary{background:var(--accent);color:var(--accent-text);text-align:center;font-weight:700}
+
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:color-mix(in srgb,var(--hint) 14%,transparent);border-radius:14px;padding:4px;margin:0 0 12px}
+.tabs button{border:0;border-radius:11px;padding:10px 6px;background:none;font-size:16.5px;font-weight:600;color:var(--hint)}
+.tabs button.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.mood{background:var(--card);border-radius:18px;padding:14px 16px;margin:6px 0 4px;border:2px solid color-mix(in srgb,var(--c-morning) 55%,transparent)}
+.mood h3{margin:0 0 8px;font-size:19px}
+.mood .txt{font-size:18px;line-height:1.45;margin:0 0 10px}
+.mood .txt b{display:block;font-size:13.5px;color:var(--hint);font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px}
+.mood ul{margin:2px 0 10px 1.1em;padding:0;font-size:17.5px;line-height:1.45}
+.mood .go{width:100%;border:0;border-radius:14px;padding:14px;background:var(--c-morning);color:#1a1200;font-weight:700;font-size:18px}
+.mood.read{border-color:color-mix(in srgb,var(--ok) 45%,transparent);padding:12px 16px}
+.mood.read .row{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.tile{background:var(--card);border-radius:16px;padding:12px 10px}
+.tile b{display:block;font-size:24px;line-height:1.1}
+.tile span{font-size:13px;color:var(--hint)}
+.snote{color:var(--hint);font-size:14px;margin:0 4px 12px;line-height:1.4}
+.hcard{background:var(--card);border-radius:18px;padding:12px 14px 12px;margin-bottom:10px}
+.hcard .hd{display:flex;align-items:center;gap:8px;font-size:18.5px;font-weight:600;border:0;background:none;width:100%;text-align:left;padding:0}
+.hcard .hd .pc{margin-left:auto;font-size:20px;font-weight:700}
+.hcard .hd .pc small{display:block;font-size:12px;color:var(--hint);font-weight:500;text-align:right}
+.hchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.hchips span{font-size:14px;padding:3px 9px;border-radius:10px;background:color-mix(in srgb,var(--hint) 13%,transparent)}
+.heat{display:grid;grid-template-columns:22px repeat(12,1fr);gap:3px;align-items:center}
+.heat .wl{font-size:11px;color:var(--hint)}
+.heat i{aspect-ratio:1;border-radius:4px;display:block;max-width:22px}
+.heat i.y{background:#0aac23}
+.heat i.n{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hint) 80%,transparent)}
+.heat i.s{background:linear-gradient(transparent 42%,color-mix(in srgb,var(--hint) 70%,transparent) 42% 58%,transparent 58%)}
+.heat i.t{box-shadow:inset 0 0 0 2px var(--accent)}
+.heat i.x{background:color-mix(in srgb,var(--hint) 8%,transparent)}
+.heat i.o{background:none}
+.hleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--hint);margin-top:8px;align-items:center}
+.hleg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.tipline{font-size:14px;margin-top:6px;min-height:19px;color:var(--text)}
+.bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:90px;margin-top:10px;border-bottom:1px solid var(--line)}
+.bars div{display:flex;align-items:flex-end;height:100%;cursor:pointer}
+.bars div i{display:block;width:100%;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+.bars div.none i{background:none;border-top:1px dashed var(--line)}
+.mlab{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;font-size:11px;color:var(--hint);text-align:center;margin-top:3px}
+.mtable{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.mtable td{padding:3px 4px;border-top:1px solid var(--line)} .mtable td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .pop{animation:pop .6s ease}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
 @media (max-width:360px){html,body{font-size:17px}.name{font-size:18px}}
@@ -198,7 +240,7 @@ function demo() {
 }
 
 // ---------- состояние ----------
-let P = null, sel = null, weekStart = null, hideDone = false;
+let P = null, sel = null, weekStart = null, hideDone = false, view = 'day', openStat = {};
 const ops = new Map();   // ключ → операция; одна правка на один объект, последняя побеждает
 let seq = 0;
 
@@ -280,6 +322,8 @@ function render() {
   let h = `<div class="top"><h1>Делишки</h1><small>данные на ${esc(P.at || '')}</small></div>`;
   if (!canSave && !P.demo) h += '<div class="warn">Сохранять правки можно, только если открыть приложение <b>кнопкой «📋 Делишки» внизу чата</b>. Сейчас — только просмотр.</div>';
   if (P.legacy) h += '<div class="warn">Пока доступен только сегодняшний день — календарь заработает после обновления данных.</div>';
+  if (P.st) h += `<div class="tabs" role="tablist"><button type="button" role="tab" data-act="view" data-v="day" class="${view === 'day' ? 'on' : ''}">📋 Дела</button><button type="button" role="tab" data-act="view" data-v="stats" class="${view === 'stats' ? 'on' : ''}">📊 Статистика</button></div>`;
+  if (view === 'stats' && P.st) { app.innerHTML = h + statsHtml(); document.getElementById('fab').style.display = 'none'; updateSave(); return; }
   // неделя
   const days = [...Array(7)].map((_, i) => add(weekStart, i));
   h += `<section class="week"><div class="wk-head"><button type="button" data-act="wk" data-d="-7" ${weekStart <= minDt ? 'disabled' : ''} aria-label="Прошлая неделя">‹</button>
@@ -319,6 +363,7 @@ function render() {
   }
   // Вариант Б (решение Андрея 04.12): один список по времени + блок «Без времени»; сегодня — линия «Сейчас»
   const isToday = sel === P.td, now = nowHM();
+  if (isToday) h += moodHtml(its);
   const blocks = [['timed', '⏰ По времени', its.filter(x => x.h).map((x, i) => [x, i]).sort((a, b) => pad(a[0].h).localeCompare(pad(b[0].h)) || a[1] - b[1]).map(a => a[0])],
                   ['free', '🕐 Без времени', its.filter(x => !x.h)]];
   for (const [kind, label, all] of blocks) {
@@ -337,10 +382,75 @@ function render() {
   }
   if (!its.length) h += '<div class="empty">На этот день ничего нет. Нажми «+», чтобы добавить задачу.</div>';
   h += `<div class="foot"><button class="link" type="button" data-act="hide">${hideDone ? 'Показать сделанные' : 'Скрыть сделанные'}</button></div>`;
-  h += '<p class="legend">Точки — 7 прошлых дней: <span style="color:var(--ok)">●</span> сделано · <span style="color:var(--danger)">●</span> нет · серая тёмная — пропуск · светлая — не было</p>';
+  h += '<p class="legend">Точки — 7 прошлых дней: <span style="color:#0aac23">●</span> сделано · ○ не сделано · – пропуск · бледная — не было</p>';
   app.innerHTML = h;
   document.getElementById('fab').style.display = (future || hasPlan) && !P.legacy ? 'block' : 'none';
   updateSave();
+}
+
+// ---------- 🌅 Настрой дня (привычки с пометкой card в справочнике) ----------
+let moodOpen = false;
+function moodHtml(its) {
+  const m = its.filter(x => x.kind === 'plan' && x.n && !x.del && (habit(x.n) || {}).cd);
+  if (!m.length) return '';
+  const left = m.filter(x => x.s !== 1);
+  const body = m.map(x => {
+    const hb = habit(x.n), o = hb.o || '';
+    const parts = o.split('; ');
+    return `<div class="txt"><b>${esc(hb.e ? hb.e + ' ' : '')}${esc(hTitle(hb))}</b>${parts.length > 2 ? `</div><ul>${parts.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : `${esc(o)}</div>`}`;
+  }).join('');
+  if (!left.length) return `<section class="mood read"><div class="row"><span>🌅 Настрой дня прочитан ✅</span><button class="link" type="button" data-act="mood-toggle">${moodOpen ? 'Свернуть' : 'Перечитать'}</button></div>${moodOpen ? `<div style="margin-top:10px">${body}</div>` : ''}</section>`;
+  return `<section class="mood"><h3>🌅 Настрой дня</h3>${body}<button class="go" type="button" data-act="mood-read">✅ Прочитал</button></section>`;
+}
+
+// ---------- 📊 Статистика привычек ----------
+const MON3 = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const pctOf = ab => ab && ab[1] ? Math.round(100 * ab[0] / ab[1]) : null;
+function statsHtml() {
+  const S = P.st, list = P.h.map(hb => ({ hb, s: S.h[String(hb.n)] })).filter(x => x.s);
+  let A = 0, B = 0; list.forEach(x => { A += x.s.p30[0]; B += x.s.p30[1]; });
+  const best = list.slice().sort((a, b) => b.s.cs - a.s.cs)[0];
+  const total = list.reduce((t, x) => t + x.s.tot, 0);
+  let h = `<div class="tiles"><div class="tile"><b>${B ? Math.round(100 * A / B) + '%' : '—'}</b><span>за 30 дней (${A} из ${B})</span></div>
+    <div class="tile"><b>${best ? '🔥 ' + best.s.cs : '—'}</b><span>${best && best.s.cs ? esc(hTitle(best.hb)) : 'серия'}</span></div>
+    <div class="tile"><b>${total}</b><span>отметок всего</span></div></div>`;
+  h += `<p class="snote">Считаю по отметкам: Todoist с 2025 года + «Делишки» с ${esc(nice(S.gap[1]).split(',')[0])}. С ${esc(nice(S.gap[0]).split(',')[0])} до ${esc(nice(add(S.gap[1], -1)).split(',')[0])} отметок не было — это «нет данных», не провал. Процент — от дней, когда дело было в плане.</p>`;
+  const sorted = list.slice().sort((a, b) => (pctOf(b.s.p30) ?? -1) - (pctOf(a.s.p30) ?? -1) || b.s.tot - a.s.tot);
+  for (const { hb, s } of sorted) {
+    const p30 = pctOf(s.p30), p90 = pctOf(s.p90), p7 = pctOf(s.p7);
+    h += `<section class="hcard" data-n="${hb.n}"><button class="hd" type="button" data-act="stat-open">${hb.e ? `<span class="ico">${esc(hb.e)}</span>` : ''}<span>${esc(hTitle(hb))}</span>
+      <span class="pc">${p30 == null ? '—' : p30 + '%'}<small>30 дней${s.p30[1] ? ` · ${s.p30[0]} из ${s.p30[1]}` : ''}</small></span></button>
+      <div class="hchips"><span>🔥 серия ${s.cs}</span><span>🏆 лучшая ${s.bs}</span><span>7 дн: ${p7 == null ? '—' : p7 + '%'}</span><span>90 дн: ${p90 == null ? '—' : p90 + '%'}</span><span>всего ${s.tot}</span></div>
+      ${heatHtml(s.g)}<div class="tipline" aria-live="polite"></div>
+      ${openStat[hb.n] ? monthsHtml(s.m) : `<button class="link" type="button" data-act="stat-open">По месяцам ›</button>`}</section>`;
+  }
+  return h;
+}
+const STN = { '1': 'сделано', '0': 'не сделано', 's': 'пропуск', 't': 'сегодня, ещё не отмечено', '-': 'не по плану', '.': 'нет данных' };
+function heatHtml(g) {
+  const start = P.st.ws; const cells = [];
+  const wl = ['Пн', '', 'Ср', '', 'Пт', '', 'Вс'];
+  for (let r = 0; r < 7; r++) {
+    cells.push(`<span class="wl">${wl[r]}</span>`);
+    for (let c = 0; c < 12; c++) {
+      const i = c * 7 + r, ch = g[i];
+      if (ch === undefined) { cells.push('<i class="o"></i>'); continue; }
+      const dt = add(start, i), cls = { '1': 'y', '0': 'n', 's': 's', 't': 't', '-': 'x', '.': 'x' }[ch] || 'x';
+      cells.push(`<i class="${cls}" data-tip="${esc(nice(dt))}: ${STN[ch] || ''}"></i>`);
+    }
+  }
+  return `<div class="heat" role="img" aria-label="12 недель: отметки по дням">${cells.join('')}</div>
+    <div class="hleg"><span><i style="background:#0aac23"></i>сделано</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--hint)"></i>не сделано</span><span><i style="background:linear-gradient(transparent 42%,var(--hint) 42% 58%,transparent 58%)"></i>пропуск</span><span><i style="background:color-mix(in srgb,var(--hint) 8%,transparent)"></i>не было / нет данных</span></div>`;
+}
+function monthsHtml(m) {
+  const [y0, m0] = P.st.m0.split('-').map(Number);
+  const lab = i => { const mm = (m0 - 1 + i) % 12, yy = y0 + Math.floor((m0 - 1 + i) / 12); return [MON3[mm], yy]; };
+  const bars = m.map((v, i) => { const [mn, yy] = lab(i); return `<div class="${v == null ? 'none' : ''}" data-tip="${mn} ${yy}: ${v == null ? 'нет данных' : v + '%'}"><i style="height:${v == null ? 0 : Math.max(2, v)}%"></i></div>`; }).join('');
+  const labels = m.map((_, i) => `<span>${lab(i)[0]}</span>`).join('');
+  const rows = m.map((v, i) => { const [mn, yy] = lab(i); return `<tr><td>${mn} ${yy}</td><td>${v == null ? '—' : v + '%'}</td></tr>`; }).reverse().join('');
+  return `<div class="snote" style="margin:12px 0 0">% выполнения по месяцам, за год</div><div class="bars" role="img" aria-label="Процент по месяцам за год">${bars}</div><div class="mlab">${labels}</div>
+    <details><summary class="link" style="list-style:none;cursor:pointer;margin-top:6px">Цифрами</summary><table class="mtable">${rows}</table></details>
+    <button class="link" type="button" data-act="stat-open">Свернуть</button>`;
 }
 
 const pad = t => (t || '').length === 4 ? '0' + t : (t || '');
@@ -509,6 +619,13 @@ document.getElementById('app').addEventListener('click', ev => {
   if (a === 'day') { sel = b.dataset.dt; haptic('selectionChanged'); render(); return; }
   if (a === 'wk') { weekStart = add(weekStart, Number(b.dataset.d)); const ws = [...Array(7)].map((_, i) => add(weekStart, i)); if (!ws.includes(sel)) sel = ws.includes(P.td) ? P.td : ws.find(d => d >= add(P.td, -7) && d <= add(P.td, MAX_AHEAD)) || sel; render(); return; }
   if (a === 'hide') { hideDone = !hideDone; render(); return; }
+  if (a === 'view') { view = b.dataset.v; haptic('selectionChanged'); render(); window.scrollTo(0, 0); return; }
+  if (a === 'mood-toggle') { moodOpen = !moodOpen; render(); return; }
+  if (a === 'mood-read') {
+    for (const x of itemsFor(P.td)) if (x.kind === 'plan' && x.n && (habit(x.n) || {}).cd && x.s !== 1 && !x.del) setStatus(x, 1);
+    haptic('notificationOccurred', 'success'); moodOpen = false; render(); return;
+  }
+  if (a === 'stat-open') { const n = Number(b.closest('.hcard').dataset.n); openStat[n] = !openStat[n]; render(); return; }
   const x = findItem(b); if (!x) return;
   if (a === 'toggle') {
     setStatus(x, x.s === 1 ? 0 : 1); haptic('impactOccurred', 'light');
@@ -517,6 +634,10 @@ document.getElementById('app').addEventListener('click', ev => {
   } else if (a === 'menu') menu(x);
 });
 document.getElementById('fab').addEventListener('click', () => form(null));
+// подсказка по клетке карты / столбику месяца (нажатие на телефоне, наведение мышью)
+const showTip = ev => { const c = ev.target.closest('[data-tip]'); if (!c) return; const card = c.closest('.hcard'); const t = card && card.querySelector('.tipline'); if (t) t.textContent = c.dataset.tip; };
+document.getElementById('app').addEventListener('pointerover', showTip);
+document.getElementById('app').addEventListener('pointerdown', showTip);
 document.getElementById('saveBtn').addEventListener('click', save);
 if (tg && tg.MainButton) tg.MainButton.onClick(save);
 if (tg && tg.onEvent) tg.onEvent('themeChanged', render);
