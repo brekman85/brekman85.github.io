@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Мои дела</title>
-<!-- Мини-приложение «Мои дела» (04.12.2026).
-     В странице НЕТ личных данных: список приходит в адресе (#d=…) при каждом открытии кнопкой бота,
-     отметки уходят обратно в бота через Telegram.WebApp.sendData (только при запуске кнопкой клавиатуры). -->
+<title>Делишки</title>
+<!-- Мини-приложение «Делишки» (v2 — календарь, 04.12.2026).
+     В странице НЕТ личных данных: всё приходит в адресе (#z=… сжато, или старый #d=…) при каждом открытии кнопкой бота.
+     Правки уходят в бота одним пакетом через Telegram.WebApp.sendData (только при запуске кнопкой клавиатуры). -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
@@ -18,197 +18,462 @@
   --accent-text:var(--tg-theme-button-text-color,#fff);
   --link:var(--tg-theme-link-color,#2a8bf2);
   --head:var(--tg-theme-section-header-text-color,var(--tg-theme-hint-color,#6d7480));
-  --ok:#31b545;
+  --danger:var(--tg-theme-destructive-text-color,#e5484d);
+  --ok:#31b545; --warn:#e08a00;
+  --line:color-mix(in srgb,var(--hint) 18%,transparent);
   --top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));
   --bottom:calc(var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px));
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
-main{max-width:640px;margin:0 auto;padding:calc(12px + var(--top)) 12px calc(96px + var(--bottom))}
-.hero{display:flex;gap:16px;align-items:center;background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px}
-.ring{position:relative;width:84px;height:84px;flex:none}
+button{font:inherit;color:inherit}
+main{max-width:640px;margin:0 auto;padding:calc(10px + var(--top)) 12px calc(110px + var(--bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 8px}
+.top h1{font-size:22px;margin:0}
+.top small{color:var(--hint);font-size:12px}
+.week{background:var(--card);border-radius:18px;padding:8px 6px 10px;margin-bottom:10px}
+.wk-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 6px;color:var(--hint);font-size:13px}
+.wk-head button{border:0;background:none;color:var(--link);font-size:22px;width:40px;height:32px;border-radius:10px}
+.wk-head button:disabled{opacity:.25}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.day{border:0;background:none;border-radius:14px;padding:6px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:64px}
+.day .wd{font-size:11px;color:var(--hint);text-transform:uppercase}
+.day .num{font-size:17px;font-weight:600;width:32px;height:32px;display:grid;place-items:center;border-radius:50%}
+.day.today .num{color:var(--accent)}
+.day.sel{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.day.sel .num{background:var(--accent);color:var(--accent-text)}
+.day:disabled{opacity:.35}
+.day .ind{height:6px;display:flex;gap:2px}
+.day .ind i{width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--hint) 35%,transparent)}
+.day .ind i.full{background:var(--ok)} .day .ind i.part{background:var(--accent)} .day .ind i.plan{background:var(--warn)}
+.hero{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px}
+.ring{position:relative;width:72px;height:72px;flex:none}
 .ring svg{transform:rotate(-90deg)}
 .ring .track{stroke:color-mix(in srgb,var(--hint) 25%,transparent)}
-.ring .val{stroke:var(--accent);transition:stroke-dashoffset .5s ease,stroke .3s}
+.ring .val{stroke:var(--accent);transition:stroke-dashoffset .5s ease}
 .ring.full .val{stroke:var(--ok)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:20px}
-.hero h1{font-size:19px;margin:0 0 2px}
-.hero p{margin:0;color:var(--hint);font-size:14px}
-.parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chip{font-size:12px;padding:3px 8px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--text)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:17px}
+.hero h2{font-size:18px;margin:0 0 2px}
+.hero p{margin:0;color:var(--hint);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.chip{font-size:12px;padding:3px 8px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .chip.done{background:color-mix(in srgb,var(--ok) 18%,transparent)}
 .bar{display:flex;justify-content:space-between;align-items:center;margin:14px 4px 6px;color:var(--head);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
-.toggle{background:none;border:0;color:var(--link);font-size:13px;padding:4px}
+.link{background:none;border:0;color:var(--link);font-size:13px;padding:4px;text-transform:none;font-weight:500}
 .list{background:var(--card);border-radius:16px;overflow:hidden}
-.item{border-top:1px solid color-mix(in srgb,var(--hint) 18%,transparent)}
+.item{display:flex;align-items:center;gap:10px;padding:9px 8px 9px 12px;min-height:56px;border-top:1px solid var(--line)}
 .item:first-child{border-top:0}
-.row{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:56px}
-.check{width:30px;height:30px;border-radius:50%;border:2px solid color-mix(in srgb,var(--hint) 70%,transparent);background:none;flex:none;display:grid;place-items:center;transition:transform .15s,background .2s,border-color .2s;padding:0}
+.check{width:30px;height:30px;border-radius:50%;border:2px solid color-mix(in srgb,var(--hint) 70%,transparent);background:none;flex:none;display:grid;place-items:center;transition:transform .15s,background .2s;padding:0}
 .check:active{transform:scale(.88)}
-.check svg{opacity:0;transition:opacity .15s}
+.check svg{opacity:0}
 .item.done .check{background:var(--ok);border-color:var(--ok)}
 .item.done .check svg{opacity:1}
-.body{flex:1;min-width:0;background:none;border:0;text-align:left;color:inherit;font:inherit;padding:0;cursor:pointer}
-.name{display:block;font-size:16px;overflow-wrap:anywhere;transition:color .2s}
-.item.done .name{color:var(--hint);text-decoration:line-through}
-.meta{display:flex;gap:8px;align-items:center;color:var(--hint);font-size:12.5px;margin-top:2px}
-.carry{color:#e08a00;font-weight:600}
-.changed{color:var(--accent);font-weight:600}
-.dots{display:inline-flex;gap:3px;margin-left:auto;flex:none}
-.dots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--hint) 30%,transparent)}
-.dots i.y{background:var(--ok)}
-.dots i.n{background:color-mix(in srgb,#e5484d 55%,transparent)}
-.more{color:var(--hint);font-size:18px;flex:none;transition:transform .2s;width:18px;text-align:center}
-.item.open .more{transform:rotate(90deg)}
-.detail{display:none;padding:0 12px 12px 52px;font-size:14.5px}
-.item.open .detail{display:block}
-.note{white-space:pre-wrap;margin:0 0 8px}
-.links{display:flex;flex-wrap:wrap;gap:8px}
-.links button{border:0;border-radius:10px;padding:8px 12px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--link);font:inherit;font-size:14px}
-.empty,.warn{background:var(--card);border-radius:16px;padding:16px;color:var(--hint);text-align:center}
-.warn{color:var(--text);text-align:left;font-size:14px;margin-bottom:12px;border-left:4px solid #e08a00}
-.legend{color:var(--hint);font-size:12px;text-align:center;margin:14px 0 0}
+.item.skip .check,.item.moved .check{border-style:dashed}
+.pill{width:30px;height:30px;flex:none;display:grid;place-items:center;font-size:17px}
+.body{flex:1;min-width:0;background:none;border:0;text-align:left;padding:2px 0}
+.name{display:block;overflow-wrap:anywhere}
+.item.done .name,.item.skip .name,.item.moved .name,.item.del .name{color:var(--hint);text-decoration:line-through}
+.meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;color:var(--hint);font-size:12.5px;margin-top:2px}
+.tag{font-weight:600}
+.tag.carry{color:var(--warn)} .tag.skip{color:var(--hint)} .tag.moved{color:var(--warn)} .tag.new,.tag.chg{color:var(--accent)} .tag.del{color:var(--danger)}
+.dots{display:inline-flex;gap:3px;margin-left:auto}
+.dots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--hint) 28%,transparent)}
+.dots i.y{background:var(--ok)} .dots i.n{background:color-mix(in srgb,var(--danger) 60%,transparent)} .dots i.s{background:color-mix(in srgb,var(--hint) 60%,transparent)}
+.more{border:0;background:none;color:var(--hint);font-size:22px;width:36px;height:40px;border-radius:10px;flex:none}
+.empty,.note-box{background:var(--card);border-radius:16px;padding:16px;color:var(--hint);text-align:center;font-size:14.5px}
+.warn{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:14px;border-left:4px solid var(--warn)}
+.legend{color:var(--hint);font-size:12px;text-align:center;margin:14px 8px 0}
+.fab{position:fixed;right:16px;bottom:calc(78px + var(--bottom));width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-text);font-size:30px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.22);display:none}
 .savebar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + var(--bottom));background:var(--bg);display:none}
-.savebar button{width:100%;max-width:640px;display:block;margin:0 auto;border:0;border-radius:12px;padding:14px;background:var(--accent);color:var(--accent-text);font:600 16px/1 inherit}
-.party{animation:pop .6s ease}
+.savebar button{width:100%;max-width:640px;display:block;margin:0 auto;border:0;border-radius:12px;padding:14px;background:var(--accent);color:var(--accent-text);font-weight:600}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:10}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--card);border-radius:18px 18px 0 0;padding:14px 14px calc(16px + var(--bottom));max-height:85vh;overflow:auto;transform:translateY(105%);transition:transform .25s ease}
+.sheet.open{transform:none}
+.sheet h3{margin:4px 4px 2px;font-size:18px}
+.sheet .sub{color:var(--hint);font-size:13px;margin:0 4px 10px}
+.sheet .tip{white-space:pre-wrap;font-size:14.5px;margin:0 4px 10px}
+.acts{display:flex;flex-direction:column;gap:8px}
+.acts button,.form button{border:0;border-radius:12px;padding:13px 14px;background:color-mix(in srgb,var(--accent) 12%,transparent);text-align:left;font-size:16px}
+.acts button.danger{color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
+.acts button.links{color:var(--link)}
+.form{display:flex;flex-direction:column;gap:10px}
+.form label{font-size:13px;color:var(--hint);display:flex;flex-direction:column;gap:4px}
+.form input{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+.form .row{display:flex;gap:10px} .form .row label{flex:1}
+.form button.primary{background:var(--accent);color:var(--accent-text);text-align:center;font-weight:600}
+.pop{animation:pop .6s ease}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <main id="app"><div class="empty">Загружаю…</div></main>
+<button class="fab" id="fab" type="button" aria-label="Добавить задачу">+</button>
 <div class="savebar" id="savebar"><button id="saveBtn" type="button">Сохранить</button></div>
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <script>
 'use strict';
 const tg = window.Telegram && window.Telegram.WebApp;
-const inTelegram = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== 'unknown');
+const inTelegram = !!(tg && tg.platform && tg.platform !== 'unknown');
 if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+const canSave = !!(inTelegram && typeof tg.sendData === 'function');
 
+// ---------- утилиты ----------
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const haptic = (k, v) => { try { tg && tg.HapticFeedback && tg.HapticFeedback[k](v); } catch (e) {} };
+const WD = ['вс','пн','вт','ср','чт','пт','сб'], WDL = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+const MON = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const S = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const add = (s, n) => { const d = D(s); d.setDate(d.getDate() + n); return S(d); };
+const nice = s => { const d = D(s); return `${d.getDate()} ${MON[d.getMonth()]}, ${WDL[d.getDay()]}`; };
+const TIME = /^(\d{1,2}:\d\d) (.*)$/;
 const PARTS = [['morning','🌅 Утро'],['day','☀️ День'],['evening','🌙 Вечер'],['any','🕐 В течение дня']];
 const partOf = h => { if (!h) return 'any'; const x = parseInt(h, 10); return x < 12 ? 'morning' : x < 17 ? 'day' : 'evening'; };
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const haptic = (kind, v) => { try { tg && tg.HapticFeedback && tg.HapticFeedback[kind](v); } catch (e) {} };
+const MAX_AHEAD = 60;
 
-// Данные списка: #d=<base64url(JSON UTF-8)> (Telegram дописывает к хэшу свои параметры через &), запасной вариант — ?d=
-function readPayload() {
-  const pick = s => { for (const part of s.replace(/^[#?]/, '').split('&')) if (part.startsWith('d=')) return part.slice(2); return null; };
-  let raw = pick(location.hash) || pick(location.search);
-  if (!raw && new URLSearchParams(location.search).get('demo') === '1') return DEMO;
-  if (!raw) return null;
+// ---------- данные из адреса ----------
+function b64bytes(raw) {
   raw = decodeURIComponent(raw).replace(/-/g, '+').replace(/_/g, '/');
   while (raw.length % 4) raw += '=';
-  const bytes = Uint8Array.from(atob(raw), c => c.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes));
+  return Uint8Array.from(atob(raw), c => c.charCodeAt(0));
+}
+function param(name) {
+  for (const src of [location.hash, location.search])
+    for (const part of src.replace(/^[#?]/, '').split('&')) if (part.startsWith(name + '=')) return part.slice(name.length + 1);
+  return null;
+}
+async function readPayload() {
+  const z = param('z');
+  if (z) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('old');
+    const stream = new Blob([b64bytes(z)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return JSON.parse(await new Response(stream).text());
+  }
+  const d1 = param('d');
+  if (d1) return fromV1(JSON.parse(new TextDecoder().decode(b64bytes(d1))));
+  if (new URLSearchParams(location.search).get('demo') === '1') return demo();
+  return null;
+}
+// старый формат (один день) → новый
+function fromV1(v) {
+  const td = S(new Date());
+  const h = [], items = [];
+  for (const x of v.i) {
+    items.push({ k: x.k, s: x.d ? 1 : 0, x: (x.c ? '↪ ' : '') + (x.h ? x.h + ' ' : '') + x.n, e1: x.e, o1: x.o, l1: x.l });
+  }
+  return { v: 2, at: v.at, td, h, days: [{ dt: td, i: items }], once: [], fs: {}, legacy: true };
+}
+function demo() {
+  const td = S(new Date());
+  return { v: 2, at: '07:00', td, demo: true,
+    h: [{ n: 1, h: '07:30', e: '📖', t: 'Чтение', ds: 'daily' }, { n: 2, h: '08:15', e: '🏃', t: 'Зарядка', ds: 'daily', o: 'Пример подсказки' },
+        { n: 3, h: '13:00', e: '🌐', t: 'Оплатить интернет', ds: 'd' + D(td).getDate() }, { n: 4, h: '12:00', e: '🎲', t: 'Пример по субботам', ds: 'sat', l: [['Сайт', 'https://telegram.org']] }],
+    days: [{ dt: add(td, -2), i: [{ k: 0, n: 1, s: 1 }, { k: 1, n: 2, s: 0 }] }, { dt: add(td, -1), i: [{ k: 0, n: 1, s: 1 }, { k: 1, n: 2, s: 2 }] },
+           { dt: td, i: [{ k: 0, n: 1, s: 1 }, { k: 1, n: 2, s: 0 }, { k: 2, n: 3, s: 0 }, { k: 3, x: '↪ 18:00 Пример разовой', c: 1, s: 0 }] }],
+    once: [{ id: 'o1', dt: add(td, 2), h: '10:00', t: 'Пример задачи на будущее', c: 0 }], fs: {} };
 }
 
-// Пример для проверки в обычном браузере (?demo=1) — не личные данные
-const DEMO = {v:1,p:'demo',t:'План на сегодня, 01.01',w:'четверг',at:'07:00',i:[
-  {k:0,h:'07:30',e:'📖',n:'Чтение',d:1,g:'1101110'},
-  {k:1,h:'08:15',e:'🏃',n:'Зарядка',d:0,g:'0010010'},
-  {k:2,h:'13:00',e:'🌐',n:'Оплатить интернет',d:0,c:1,o:'Пример подсказки',g:'.......'},
-  {k:3,h:'16:00',e:'👁',n:'Пример со ссылкой',d:0,l:[['Сайт','https://telegram.org']],g:'1111111'},
-  {k:4,h:'',e:'',n:'Дело без времени',d:0,g:'.....10'}]};
+// ---------- состояние ----------
+let P = null, sel = null, weekStart = null, hideDone = false;
+const ops = new Map();   // ключ → операция; одна правка на один объект, последняя побеждает
+let seq = 0;
 
-let data, state = {}, orig = {}, hideDone = false, open = {};
-try { data = readPayload(); } catch (e) { data = null; }
-const canSave = !!(inTelegram && tg && typeof tg.sendData === 'function');
+const habit = n => P.h.find(x => x.n === n);
+const dayData = dt => P.days.find(x => x.dt === dt);
+function matchDay(ds, dt) {
+  const d = D(dt);
+  if (ds === 'daily') return true;
+  const m = /^d(\d+)$/.exec(ds);
+  if (m) { const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return d.getDate() === Math.min(Number(m[1]), last); }
+  return ds.split(',').includes(['sun','mon','tue','wed','thu','fri','sat'][d.getDay()]);
+}
+// Разбор текста разового пункта: «↪ 09:00 текст»
+function parseLine(x) {
+  let c = false, s = x || '';
+  if (s.startsWith('↪ ')) { c = true; s = s.slice(2); }
+  const m = TIME.exec(s);
+  return m ? { c, h: m[1], t: m[2] } : { c, h: '', t: s };
+}
 
-function changes() { return Object.keys(state).filter(k => state[k] !== orig[k]).map(k => [Number(k), state[k] ? 1 : 0]); }
+// Пункты выбранного дня (с учётом несохранённых правок)
+function itemsFor(dt) {
+  const out = [];
+  const dd = dayData(dt);
+  if (dd) {
+    for (const it of dd.i) {
+      const hb = it.n ? habit(it.n) : null;
+      const pl = hb ? null : parseLine(it.x || ('привычка №' + (it.n || '?')));   // выключенная привычка — не падаю
+      const sOp = ops.get(`s|${dt}|${it.k}`);
+      const ep = ops.get(`ep|${dt}|${it.k}`), dp = ops.get(`dp|${dt}|${it.k}`);
+      out.push({
+        kind: 'plan', dt, k: it.k, n: it.n || 0, daily: hb ? hb.ds === 'daily' : false,
+        h: ep ? ep[3] : (hb ? hb.h : pl.h), e: hb ? hb.e : (it.e1 || ''), t: ep ? ep[4] : (hb ? hb.t : pl.t),
+        o: hb ? hb.o : it.o1, l: hb ? hb.l : it.l1, c: !!(it.c || (pl && pl.c)),
+        s: sOp ? sOp[3] : it.s, s0: it.s, changed: !!(sOp || ep), del: !!dp
+      });
+    }
+  } else if (dt > P.td) {
+    const fsList = (P.fs && P.fs[dt]) || [];
+    for (const hb of P.h) {
+      if (!matchDay(hb.ds, dt)) continue;
+      const f = ops.get(`f|${dt}|${hb.n}`);
+      const skipped = f ? !!f[3] : fsList.includes(hb.n);
+      out.push({ kind: 'fut', dt, n: hb.n, daily: hb.ds === 'daily', h: hb.h, e: hb.e, t: hb.t, o: hb.o, l: hb.l, s: skipped ? 2 : 0, changed: !!f });
+    }
+    for (const o of P.once.filter(o => o.dt === dt || (ops.get(`e|${o.id}`) || [])[2] === dt)) {
+      const e = ops.get(`e|${o.id}`), del = ops.has(`d|${o.id}`);
+      if (e && e[2] !== dt) continue;
+      out.push({ kind: 'once', dt, id: o.id, h: e ? e[3] : o.h, e: '', t: e ? e[4] : o.t, c: !!o.c, s: 0, changed: !!e, del });
+    }
+  }
+  // новые задачи (ещё не сохранены)
+  for (const [key, op] of ops) if (op[0] === 'a' && op[1] === dt) out.push({ kind: 'new', key, dt, h: op[2], e: '', t: op[3], s: 0, isNew: true });
+  return out;
+}
+const active = it => !it.del && it.s !== 2 && it.s !== 3;
 
+function dayStats(dt) {
+  const its = itemsFor(dt), act = its.filter(active);
+  return { total: act.length, done: act.filter(x => x.s === 1).length, all: its.length };
+}
+
+// История привычки: 7 дней до выбранного
+function dots(n, dt) {
+  let h = '';
+  for (let i = 7; i >= 1; i--) {
+    const dd = dayData(add(dt, -i)); const it = dd && dd.i.find(x => x.n === n);
+    h += `<i class="${!it ? '' : it.s === 1 ? 'y' : it.s >= 2 ? 's' : 'n'}"></i>`;
+  }
+  return `<span class="dots" title="7 прошлых дней">${h}</span>`;
+}
+
+// ---------- отрисовка ----------
 function render() {
   const app = document.getElementById('app');
-  if (!data || !Array.isArray(data.i)) {
-    app.innerHTML = '<div class="empty">Список не пришёл.<br>Открой приложение кнопкой «📋 Мои дела» внизу чата с ботом.</div>';
-    return;
+  if (!P) { app.innerHTML = '<div class="empty">Данные не пришли.<br>Открой «Делишки» кнопкой внизу чата с ботом.</div>'; return; }
+  const minDt = add(P.td, -7), maxDt = add(P.td, MAX_AHEAD);
+  let h = `<div class="top"><h1>Делишки</h1><small>данные на ${esc(P.at || '')}</small></div>`;
+  if (!canSave && !P.demo) h += '<div class="warn">Сохранять правки можно, только если открыть приложение <b>кнопкой «📋 Делишки» внизу чата</b>. Сейчас — только просмотр.</div>';
+  if (P.legacy) h += '<div class="warn">Пока доступен только сегодняшний день — календарь заработает после обновления данных.</div>';
+  // неделя
+  const days = [...Array(7)].map((_, i) => add(weekStart, i));
+  h += `<section class="week"><div class="wk-head"><button type="button" data-act="wk" data-d="-7" ${weekStart <= minDt ? 'disabled' : ''} aria-label="Прошлая неделя">‹</button>
+        <span>${esc(nice(days[0]).split(',')[0])} — ${esc(nice(days[6]).split(',')[0])}</span>
+        <button type="button" data-act="wk" data-d="7" ${add(weekStart, 7) > maxDt ? 'disabled' : ''} aria-label="Следующая неделя">›</button></div><div class="days">`;
+  for (const dt of days) {
+    const off = dt < minDt || dt > maxDt;
+    let ind = '';
+    if (!off) {
+      if (dt <= P.td) { const st = dayStats(dt); if (dayData(dt)) ind = `<i class="${st.total && st.done === st.total ? 'full' : st.done ? 'part' : ''}"></i>`; }
+      else { const extra = itemsFor(dt).filter(x => x.kind === 'once' || x.kind === 'new' || x.s === 2).length; if (extra) ind = '<i class="plan"></i>'; }
+    }
+    h += `<button type="button" class="day ${dt === sel ? 'sel' : ''} ${dt === P.td ? 'today' : ''}" data-act="day" data-dt="${dt}" ${off ? 'disabled' : ''}>
+          <span class="wd">${WD[D(dt).getDay()]}</span><span class="num">${D(dt).getDate()}</span><span class="ind">${ind}</span></button>`;
   }
-  const items = data.i, total = items.length, done = items.filter(x => state[x.k]).length;
-  const pct = total ? Math.round(100 * done / total) : 0, C = 2 * Math.PI * 36;
-  let h = '';
-  if (!canSave && data.p !== 'demo') h += '<div class="warn">Отметки отсюда сохраняются, только если приложение открыто кнопкой <b>«📋 Мои дела» внизу чата</b>. Сейчас можно только смотреть.</div>';
-  h += `<section class="hero"><div class="ring ${done === total && total ? 'full' : ''}" id="ring">
-      <svg width="84" height="84" aria-hidden="true"><circle class="track" cx="42" cy="42" r="36" fill="none" stroke-width="8"/>
-      <circle class="val" cx="42" cy="42" r="36" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/></svg>
-      <b>${pct}%</b></div>
-    <div><h1>${done === total && total ? '🎉 Всё сделано!' : esc(data.t)}</h1>
-      <p>${esc(data.w || '')}${data.w ? ' · ' : ''}${done} из ${total} · данные на ${esc(data.at || '')}</p>
-      <div class="parts">${PARTS.map(([p, label]) => {
-        const g = items.filter(x => partOf(x.h) === p); if (!g.length) return '';
-        const gd = g.filter(x => state[x.k]).length;
-        return `<span class="chip ${gd === g.length ? 'done' : ''}">${label} ${gd}/${g.length}</span>`; }).join('')}</div></div></section>`;
+  h += '</div></section>';
+
+  // день
+  const its = itemsFor(sel), past = sel < P.td, future = sel > P.td, hasPlan = !!dayData(sel);
+  const st = dayStats(sel), pct = st.total ? Math.round(100 * st.done / st.total) : 0, C = 2 * Math.PI * 29;
+  const title = sel === P.td ? 'Сегодня' : sel === add(P.td, 1) ? 'Завтра' : sel === add(P.td, -1) ? 'Вчера' : nice(sel).split(',')[0];
+  const subDate = title === nice(sel).split(',')[0] ? WDL[D(sel).getDay()] : nice(sel);   // без повтора даты
+  if (!future && !hasPlan && !its.length) {
+    h += `<section class="hero"><div><h2>${esc(title)}</h2><p>${esc(subDate)}</p></div></section>`;
+    h += `<div class="empty">${past ? 'В этот день списка не было — отмечать нечего.' : 'Список на сегодня ещё не пришёл (он приходит в 07:00).'}</div>`;
+    app.innerHTML = h; updateSave(); return;
+  }
+  const skipped = its.filter(x => !x.del && (x.s === 2 || x.s === 3)).length;
+  if (future) {
+    h += `<section class="hero"><div><h2>${esc(title)}</h2><p>${esc(subDate)} · запланировано ${st.total}${skipped ? ` · пропуск ${skipped}` : ''}</p></div></section>`;
+  } else {
+    h += `<section class="hero"><div class="ring ${st.total && st.done === st.total ? 'full' : ''}" id="ring">
+        <svg width="72" height="72" aria-hidden="true"><circle class="track" cx="36" cy="36" r="29" fill="none" stroke-width="7"/>
+        <circle class="val" cx="36" cy="36" r="29" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}"/></svg><b>${pct}%</b></div>
+      <div><h2>${st.total && st.done === st.total ? '🎉 Всё сделано!' : esc(title)}</h2><p>${esc(subDate)}</p><p>${st.done} из ${st.total}${skipped ? ` · пропущено ${skipped}` : ''}</p>
+      <div class="chips">${PARTS.map(([p, label]) => { const g = its.filter(x => active(x) && partOf(x.h) === p); if (!g.length) return '';
+        const gd = g.filter(x => x.s === 1).length; return `<span class="chip ${gd === g.length ? 'done' : ''}">${label} ${gd}/${g.length}</span>`; }).join('')}</div></div></section>`;
+  }
   for (const [p, label] of PARTS) {
-    let g = items.filter(x => partOf(x.h) === p);
+    let g = its.filter(x => partOf(x.h) === p);
     if (!g.length) continue;
-    const gd = g.filter(x => state[x.k]).length;
-    if (hideDone) g = g.filter(x => !state[x.k]);
-    h += `<div class="bar"><span>${label} · ${gd}/${items.filter(x => partOf(x.h) === p).length}</span></div>`;
+    const ga = g.filter(active);
+    if (hideDone) g = g.filter(x => x.s !== 1);
+    h += `<div class="bar"><span>${label}${future ? '' : ` · ${ga.filter(x => x.s === 1).length}/${ga.length}`}</span></div>`;
     if (!g.length) { h += '<div class="empty">Всё отмечено ✅</div>'; continue; }
-    h += '<div class="list">' + g.map(x => {
-      const hasMore = !!(x.o || (x.l && x.l.length));
-      const dots = (x.g || '').split('').map(c => `<i class="${c === '1' ? 'y' : c === '0' ? 'n' : ''}"></i>`).join('');
-      return `<div class="item ${state[x.k] ? 'done' : ''} ${open[x.k] ? 'open' : ''}" data-k="${x.k}">
-        <div class="row">
-          <button class="check" type="button" data-act="toggle" aria-label="${state[x.k] ? 'Снять отметку' : 'Отметить'}: ${esc(x.n)}">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <button class="body" type="button" data-act="${hasMore ? 'open' : 'toggle'}">
-            <span class="name">${x.e ? esc(x.e) + ' ' : ''}${esc(x.n)}</span>
-            <span class="meta">${x.h ? `<span>${esc(x.h)}</span>` : ''}${x.c ? '<span class="carry">↪ перенесено</span>' : ''}${state[x.k] !== orig[x.k] ? '<span class="changed">• изменено</span>' : ''}${hasMore ? '<span>подробнее</span>' : ''}<span class="dots" title="7 прошлых дней">${dots}</span></span>
-          </button>
-          ${hasMore ? '<span class="more" aria-hidden="true">›</span>' : ''}
-        </div>
-        ${hasMore ? `<div class="detail">${x.o ? `<p class="note">${esc(x.o)}</p>` : ''}${x.l && x.l.length ? `<div class="links">${x.l.map((l, i) => `<button type="button" data-act="link" data-i="${i}">🔗 ${esc(l[0])}</button>`).join('')}</div>` : ''}</div>` : ''}
-      </div>`; }).join('') + '</div>';
+    h += '<div class="list">' + g.map((x, i) => rowHtml(x, future)).join('') + '</div>';
   }
-  h += `<div class="bar"><span></span><button class="toggle" type="button" data-act="hide">${hideDone ? 'Показать сделанные' : 'Скрыть сделанные'}</button></div>`;
-  h += '<p class="legend">Точки — 7 прошлых дней: <span style="color:var(--ok)">●</span> сделано, <span style="color:#e5484d">●</span> нет, серая — не было в списке</p>';
+  if (!its.length) h += '<div class="empty">На этот день ничего нет. Нажми «+», чтобы добавить задачу.</div>';
+  h += `<div class="bar"><span></span><button class="link" type="button" data-act="hide">${hideDone ? 'Показать сделанные' : 'Скрыть сделанные'}</button></div>`;
+  h += '<p class="legend">Точки — 7 прошлых дней: <span style="color:var(--ok)">●</span> сделано · <span style="color:var(--danger)">●</span> нет · серая тёмная — пропуск · светлая — не было</p>';
   app.innerHTML = h;
+  document.getElementById('fab').style.display = (future || hasPlan) && !P.legacy ? 'block' : 'none';
   updateSave();
 }
 
+function rowHtml(x, future) {
+  const id = x.kind === 'plan' ? `p:${x.k}` : x.kind === 'fut' ? `f:${x.n}` : x.kind === 'once' ? `o:${x.id}` : `n:${x.key}`;
+  const cls = x.del ? 'del' : x.s === 1 ? 'done' : x.s === 2 ? 'skip' : x.s === 3 ? 'moved' : '';
+  const tags = [];
+  if (x.c) tags.push('<span class="tag carry">↪ перенесено</span>');
+  if (x.s === 2) tags.push('<span class="tag skip">⏭ пропуск</span>');
+  if (x.s === 3) tags.push('<span class="tag moved">➡️ на завтра</span>');
+  if (x.isNew) tags.push('<span class="tag new">новая</span>');
+  else if (x.del) tags.push('<span class="tag del">удаляется</span>');
+  else if (x.changed) tags.push('<span class="tag chg">• изменено</span>');
+  if (x.o || (x.l && x.l.length)) tags.push('<span>ⓘ подробнее</span>');
+  const left = (x.kind === 'plan' && !x.del)
+    ? `<button class="check" type="button" data-act="toggle" aria-label="${x.s === 1 ? 'Снять отметку' : 'Отметить'}: ${esc(x.t)}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+    : `<span class="pill" aria-hidden="true">${x.s === 2 ? '⏭' : x.kind === 'fut' ? '🔁' : '📌'}</span>`;
+  return `<div class="item ${cls}" data-id="${esc(id)}">${left}
+    <button class="body" type="button" data-act="menu"><span class="name">${x.e ? esc(x.e) + ' ' : ''}${esc(x.t)}</span>
+    <span class="meta">${x.h ? `<span>${esc(x.h)}</span>` : ''}${tags.join('')}${x.n && !future ? dots(x.n, x.dt) : ''}</span></button>
+    <button class="more" type="button" data-act="menu" aria-label="Действия">⋯</button></div>`;
+}
+
+function findItem(el) {
+  const id = el.closest('.item').dataset.id;
+  return itemsFor(sel).find(x => (x.kind === 'plan' ? `p:${x.k}` : x.kind === 'fut' ? `f:${x.n}` : x.kind === 'once' ? `o:${x.id}` : `n:${x.key}`) === id);
+}
+
+// ---------- правки ----------
+function setStatus(x, s) {
+  const key = `s|${x.dt}|${x.k}`;
+  if (s === x.s0) ops.delete(key); else ops.set(key, ['s', x.dt, x.k, s]);
+}
+function setFutureSkip(x, on) {
+  const key = `f|${x.dt}|${x.n}`, base = ((P.fs && P.fs[x.dt]) || []).includes(x.n);
+  if (on === base) ops.delete(key); else ops.set(key, ['f', x.dt, x.n, on ? 1 : 0]);
+}
+
 function updateSave() {
-  const n = changes().length;
-  const text = n ? `Сохранить · ${n} ${n === 1 ? 'изменение' : n < 5 ? 'изменения' : 'изменений'}` : '';
+  const n = ops.size;
+  const word = n === 1 ? 'правку' : n >= 2 && n <= 4 ? 'правки' : 'правок';
+  const text = n ? `Сохранить ${n} ${word}` : '';
   if (canSave && tg.MainButton) {
     if (n) { tg.MainButton.setText(text); tg.MainButton.show(); tg.MainButton.enable(); } else tg.MainButton.hide();
+    document.getElementById('savebar').style.display = 'none';
   } else {
-    const bar = document.getElementById('savebar');
-    bar.style.display = n ? 'block' : 'none';
-    document.getElementById('saveBtn').textContent = canSave ? text : `${text} (только из кнопки внизу чата)`;
+    const bar = document.getElementById('savebar'); bar.style.display = n ? 'block' : 'none';
+    document.getElementById('saveBtn').textContent = text + (canSave ? '' : ' (только из кнопки внизу чата)');
   }
 }
-
 function save() {
-  const c = changes();
-  if (!c.length) return;
-  if (!canSave) { haptic('notificationOccurred', 'error'); alert('Сохранить можно, только если открыть приложение кнопкой «📋 Мои дела» внизу чата.'); return; }
-  const payload = JSON.stringify({ v: 1, p: data.p, c });
-  if (new TextEncoder().encode(payload).length > 4096) { alert('Слишком много изменений за раз — сохрани часть.'); return; }
+  if (!ops.size) return;
+  if (!canSave) { haptic('notificationOccurred', 'error'); alert('Сохранить можно, только если открыть «Делишки» кнопкой внизу чата.'); return; }
+  const payload = JSON.stringify({ v: 2, ops: [...ops.values()] });
+  if (new TextEncoder().encode(payload).length > 4096) { alert('Слишком много правок за раз. Сохрани часть, потом остальное.'); return; }
   try { tg.MainButton.showProgress(); } catch (e) {}
-  tg.sendData(payload);   // Telegram закроет приложение и передаст данные боту
+  tg.sendData(payload);   // Telegram закроет приложение и передаст правки боту
 }
 
-document.getElementById('app').addEventListener('click', ev => {
-  const btn = ev.target.closest('[data-act]'); if (!btn) return;
-  const act = btn.dataset.act, item = btn.closest('.item'), k = item && Number(item.dataset.k);
-  if (act === 'toggle') {
-    state[k] = !state[k];
+// ---------- шторка ----------
+const sheet = document.getElementById('sheet'), sheetBg = document.getElementById('sheetBg');
+function openSheet(html) {
+  sheet.innerHTML = html; sheetBg.style.display = 'block';
+  requestAnimationFrame(() => sheet.classList.add('open'));
+  if (tg && tg.BackButton) { tg.BackButton.show(); }
+  try { tg && tg.MainButton && tg.MainButton.hide(); } catch (e) {}
+}
+function closeSheet() {
+  sheet.classList.remove('open'); sheetBg.style.display = 'none';
+  if (tg && tg.BackButton) tg.BackButton.hide();
+  render();
+}
+sheetBg.addEventListener('click', closeSheet);
+if (tg && tg.BackButton) tg.BackButton.onClick(closeSheet);
+
+function menu(x) {
+  const today = x.dt === P.td, acts = [];
+  const tip = `${x.o ? `<p class="tip">${esc(x.o)}</p>` : ''}${x.l && x.l.length ? x.l.map((l, i) => `<button type="button" class="links" data-sact="link" data-i="${i}">🔗 ${esc(l[0])}</button>`).join('') : ''}`;
+  if (x.kind === 'plan' && !x.del) {
+    if (x.s !== 1) acts.push(['done', '✅ Сделано']); else acts.push(['undone', '↩️ Снять отметку']);
+    if (x.s === 2 || x.s === 3) acts.push(['open', '↩️ Вернуть в список']);
+    if (x.s !== 2) acts.push(['skip', '⏭ Пропустить (не считается провалом)']);
+    if (today && x.s !== 3 && !x.daily) acts.push(['move', '➡️ Перенести на завтра']);
+    if (!x.n) { acts.push(['edit', '✏️ Изменить']); acts.push(['delp', '🗑 Удалить']); }
+  } else if (x.kind === 'plan' && x.del) acts.push(['undel', '↩️ Не удалять']);
+  else if (x.kind === 'fut') acts.push(x.s === 2 ? ['unskipf', '↩️ Вернуть в этот день'] : ['skipf', '⏭ Пропустить в этот день']);
+  else if (x.kind === 'once') { if (x.del) acts.push(['undelo', '↩️ Не удалять']); else { acts.push(['edit', '✏️ Изменить (текст, время, день)']); acts.push(['delo', '🗑 Удалить']); } }
+  else if (x.kind === 'new') { acts.push(['edit', '✏️ Изменить']); acts.push(['deln', '🗑 Убрать']); }
+  if (x.n) acts.push(['habit', '🔁 Изменить привычку — скажи Джарвису']);
+  openSheet(`<h3>${x.e ? esc(x.e) + ' ' : ''}${esc(x.t)}</h3><p class="sub">${esc(nice(x.dt))}${x.h ? ' · ' + esc(x.h) : ''}${x.n ? ' · привычка' : ''}</p>
+    ${tip ? `<div class="acts" style="margin-bottom:10px">${tip}</div>` : ''}
+    <div class="acts">${acts.map(([a, l]) => `<button type="button" class="${a.startsWith('del') ? 'danger' : ''}" data-sact="${a}">${l}</button>`).join('')}</div>`);
+  sheet.onclick = ev => {
+    const b = ev.target.closest('[data-sact]'); if (!b) return;
+    const a = b.dataset.sact;
+    if (a === 'link') { const l = x.l[Number(b.dataset.i)]; if (l && /^https?:\/\//.test(l[1])) { if (tg && tg.openLink) tg.openLink(l[1]); else window.open(l[1], '_blank', 'noopener'); } return; }
+    if (a === 'habit') { alert('Новые и изменённые привычки — голосом или текстом Джарвису в боте, например: «Зарядку перенеси на 7:30».'); return; }
+    if (a === 'edit') { form(x); return; }
+    if (a === 'done') setStatus(x, 1); else if (a === 'undone' || a === 'open') setStatus(x, 0);
+    else if (a === 'skip') setStatus(x, 2); else if (a === 'move') setStatus(x, 3);
+    else if (a === 'delp') ops.set(`dp|${x.dt}|${x.k}`, ['dp', x.dt, x.k]); else if (a === 'undel') ops.delete(`dp|${x.dt}|${x.k}`);
+    else if (a === 'skipf') setFutureSkip(x, true); else if (a === 'unskipf') setFutureSkip(x, false);
+    else if (a === 'delo') ops.set(`d|${x.id}`, ['d', x.id]); else if (a === 'undelo') ops.delete(`d|${x.id}`);
+    else if (a === 'deln') ops.delete(x.key);
     haptic('impactOccurred', 'light');
-    const all = data.i.every(x => state[x.k]);
+    closeSheet();
+  };
+}
+
+// Форма: новая задача или правка разовой
+function form(x) {
+  const isNew = !x, canDate = isNew || x.kind === 'once' || x.kind === 'new';
+  const dt0 = x ? x.dt : (sel >= P.td ? sel : P.td);
+  openSheet(`<h3>${isNew ? 'Новая задача' : 'Изменить задачу'}</h3><p class="sub">Разовая задача. Привычки с повтором — через Джарвиса.</p>
+    <div class="form"><label>Что сделать<input id="fT" maxlength="90" value="${esc(x ? x.t : '')}" placeholder="Например: купить хлеб" autocomplete="off"></label>
+    <div class="row"><label>Время (необязательно)<input id="fH" type="time" value="${esc(x ? x.h : '')}"></label>
+    ${canDate ? `<label>День<input id="fD" type="date" value="${dt0}" min="${P.td}" max="${add(P.td, MAX_AHEAD)}"></label>` : ''}</div>
+    <button type="button" class="primary" id="fOk">${isNew ? 'Добавить' : 'Готово'}</button></div>`);
+  setTimeout(() => { const i = document.getElementById('fT'); i && i.focus(); }, 300);
+  sheet.onclick = ev => {
+    if (!ev.target.closest('#fOk')) return;
+    const t = document.getElementById('fT').value.replace(/\s+/g, ' ').trim();
+    const h = document.getElementById('fH').value || '';
+    const dEl = document.getElementById('fD'); let dt = dEl ? dEl.value : dt0;
+    if (!t) { haptic('notificationOccurred', 'error'); document.getElementById('fT').focus(); return; }
+    if (!/^\d{4}-\d\d-\d\d$/.test(dt) || dt < P.td || dt > add(P.td, MAX_AHEAD)) { alert('Выбери день с сегодняшнего и вперёд.'); return; }
+    if (dt === P.td && !dayData(P.td)) { alert('Список на сегодня ещё не пришёл — добавь задачу на завтра или позже.'); return; }
+    if (isNew) ops.set(`a|${++seq}|${Date.now()}`, ['a', dt, h, t]);
+    else if (x.kind === 'new') ops.set(x.key, ['a', dt, h, t]);
+    else if (x.kind === 'once') { if (dt <= P.td) { alert('Разовую задачу можно перенести только на завтра и дальше.'); return; } ops.set(`e|${x.id}`, ['e', x.id, dt, h, t]); }
+    else if (x.kind === 'plan') ops.set(`ep|${x.dt}|${x.k}`, ['ep', x.dt, x.k, h, t]);
+    haptic('notificationOccurred', 'success');
+    if (dt !== sel) { sel = dt; weekStart = mondayOf(dt); }
+    closeSheet();
+  };
+}
+
+const mondayOf = dt => { const d = D(dt); return add(dt, -((d.getDay() + 6) % 7)); };
+
+// ---------- события ----------
+document.getElementById('app').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'day') { sel = b.dataset.dt; haptic('selectionChanged'); render(); return; }
+  if (a === 'wk') { weekStart = add(weekStart, Number(b.dataset.d)); const ws = [...Array(7)].map((_, i) => add(weekStart, i)); if (!ws.includes(sel)) sel = ws.includes(P.td) ? P.td : ws.find(d => d >= add(P.td, -7) && d <= add(P.td, MAX_AHEAD)) || sel; render(); return; }
+  if (a === 'hide') { hideDone = !hideDone; render(); return; }
+  const x = findItem(b); if (!x) return;
+  if (a === 'toggle') {
+    setStatus(x, x.s === 1 ? 0 : 1); haptic('impactOccurred', 'light');
     render();
-    if (all) { haptic('notificationOccurred', 'success'); const r = document.getElementById('ring'); r && r.classList.add('party'); }
-  } else if (act === 'open') { open[k] = !open[k]; render(); }
-  else if (act === 'hide') { hideDone = !hideDone; render(); }
-  else if (act === 'link') {
-    const x = data.i.find(y => y.k === k), l = x && x.l[Number(btn.dataset.i)];
-    if (!l || !/^https?:\/\//.test(l[1])) return;
-    if (tg && tg.openLink) tg.openLink(l[1]); else window.open(l[1], '_blank', 'noopener');
-  }
+    const st = dayStats(sel); if (st.total && st.done === st.total) { haptic('notificationOccurred', 'success'); const r = document.getElementById('ring'); r && r.classList.add('pop'); }
+  } else if (a === 'menu') menu(x);
 });
+document.getElementById('fab').addEventListener('click', () => form(null));
 document.getElementById('saveBtn').addEventListener('click', save);
 if (tg && tg.MainButton) tg.MainButton.onClick(save);
 if (tg && tg.onEvent) tg.onEvent('themeChanged', render);
 
-if (data && Array.isArray(data.i)) for (const x of data.i) { state[x.k] = !!x.d; orig[x.k] = !!x.d; }
-render();
+readPayload().then(p => {
+  P = p;
+  if (P) { P.h = P.h || []; P.days = P.days || []; P.once = P.once || []; P.fs = P.fs || {}; sel = P.td; weekStart = mondayOf(P.td); }
+  render();
+}).catch(e => {
+  document.getElementById('app').innerHTML = `<div class="empty">${e && e.message === 'old' ? 'Обнови Telegram — эта версия не умеет распаковывать данные.' : 'Не получилось прочитать данные. Открой «Делишки» кнопкой внизу чата ещё раз.'}</div>`;
+});
 </script>
 </body>
 </html>
