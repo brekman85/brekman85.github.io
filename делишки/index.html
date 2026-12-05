@@ -96,6 +96,11 @@ main{max-width:640px;margin:0 auto;padding:calc(10px + var(--top)) 12px calc(120
 .item.done .time,.item.skip .time,.item.moved .time{opacity:.6}
 .meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;color:var(--hint);font-size:14px;margin-top:4px}
 .tag{font-weight:600}
+.tag.val{color:var(--text);font-weight:700;background:color-mix(in srgb,var(--accent) 14%,transparent);padding:1px 8px;border-radius:9px}
+.vbox{margin:10px 0 12px} .vbox .vbig{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap} .vbox .vbig b{font-size:28px} .vbox .vbig span{color:var(--hint);font-size:14px}
+.vbox svg{width:100%;height:auto;display:block;margin-top:6px} .vbox .vax{display:flex;justify-content:space-between;color:var(--hint);font-size:12.5px;margin-top:2px}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0} .vchips span{font-size:14px;padding:3px 9px;border-radius:10px;background:color-mix(in srgb,var(--hint) 13%,transparent)}
+.vform input{width:100%;font-size:34px;font-weight:700;text-align:center;padding:12px;border-radius:14px;border:2px solid color-mix(in srgb,var(--hint) 35%,transparent);background:var(--bg);color:var(--text)}
 .tag.carry{color:var(--warn)} .tag.skip{color:var(--hint)} .tag.moved{color:var(--warn)} .tag.new,.tag.chg{color:var(--accent)} .tag.del{color:var(--danger)}
 .dots{display:inline-flex;gap:4px;margin-left:auto}
 .dots i{width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--hint) 26%,transparent)}
@@ -256,6 +261,19 @@ const ops = new Map();   // ключ → операция; одна правка
 let seq = 0;
 
 const habit = n => P.h.find(x => x.n === n);
+// Числа к привычкам (вес и т.п.): облачные значения + несохранённые правки
+const fmtV = v => String(Math.round(v * 100) / 100).replace('.', ',');
+function valOf(n, dt) {
+  const op = ops.get(`v|${dt}|${n}`);
+  if (op) return op[3];
+  const v = P.vals && P.vals[n] && P.vals[n][dt];
+  return v == null ? null : v;
+}
+function valSeries(n) {
+  const m = Object.assign({}, (P.vals && P.vals[n]) || {});
+  for (const [k, op] of ops) if (op[0] === 'v' && op[2] === n) { if (op[3] == null) delete m[op[1]]; else m[op[1]] = op[3]; }
+  return Object.entries(m).sort((a, b) => a[0].localeCompare(b[0]));
+}
 const hTitle = hb => { const r = ops.get(`hn|${hb.n}`); return r ? r[2] : hb.t; };   // с учётом несохранённого переименования
 const dayData = dt => P.days.find(x => x.dt === dt);
 function matchDay(ds, dt) {
@@ -432,10 +450,30 @@ function statsHtml() {
     h += `<section class="hcard" data-n="${hb.n}"><button class="hd" type="button" data-act="stat-open">${hb.e ? `<span class="ico">${esc(hb.e)}</span>` : ''}<span>${esc(hTitle(hb))}</span>
       <span class="pc">${p30 == null ? '—' : p30 + '%'}<small>30 дней${s.p30[1] ? ` · ${s.p30[0]} из ${s.p30[1]}` : ''}</small></span></button>
       <div class="hchips"><span>🔥 серия ${s.cs}</span><span>🏆 лучшая ${s.bs}</span><span>7 дн: ${p7 == null ? '—' : p7 + '%'}</span><span>90 дн: ${p90 == null ? '—' : p90 + '%'}</span><span>всего ${s.tot}</span></div>
-      ${heatHtml(s.g)}<div class="tipline" aria-live="polite"></div>
+      ${hb.vu ? valHtml(hb) : ''}${heatHtml(s.g)}<div class="tipline" aria-live="polite"></div>
       ${openStat[hb.n] ? monthsHtml(s.m) : `<button class="link" type="button" data-act="stat-open">По месяцам ›</button>`}</section>`;
   }
   return h;
+}
+// График числа (вес): последние 90 дней, линия 2px, подписаны минимум и максимум; «Цифрами» — таблица
+function valHtml(hb) {
+  const all = valSeries(hb.n), u = hb.vu;
+  if (!all.length) return `<div class="vbox"><span class="snote" style="margin:0">Чисел пока нет — запиши при отметке «${esc(hTitle(hb))}» (или в меню ⋯ у пункта).</span></div>`;
+  const lo = add(P.td, -89), pts = all.filter(([d]) => d >= lo), last = all[all.length - 1];
+  const delta = days => { const w = all.filter(([d]) => d >= add(last[0], -days)); return w.length > 1 ? Math.round((last[1] - w[0][1]) * 100) / 100 : null; };
+  const sgn = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + fmtV(Math.abs(v)) + ' ' + u;
+  const vs = pts.map(p => p[1]), mn = Math.min(...vs), mx = Math.max(...vs), pad2 = Math.max(0.3, (mx - mn) * 0.12);
+  const W = 300, H = 110, L = 6, R = 6, T = 10, B = 8, y0 = mn - pad2, y1 = mx + pad2;
+  const X = d => L + (W - L - R) * ((D(d) - D(lo)) / (D(P.td) - D(lo) || 1)), Y = v => T + (H - T - B) * (1 - (v - y0) / (y1 - y0 || 1));
+  const line = pts.map(([d, v]) => `${X(d).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const grid = [mn, mx].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 4"/>`).join('');
+  const dots = pts.map(([d, v]) => `<circle cx="${X(d).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="4.5" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/><circle cx="${X(d).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="12" fill="transparent" data-tip="${esc(nice(d))}: ${esc(fmtV(v))} ${esc(u)}"/>`).join('');
+  const rows = all.slice().reverse().map(([d, v]) => `<tr><td>${esc(nice(d).split(',')[0])}</td><td>${esc(fmtV(v))} ${esc(u)}</td></tr>`).join('');
+  return `<div class="vbox"><div class="vbig"><b>${esc(fmtV(last[1]))} ${esc(u)}</b><span>${esc(nice(last[0]).split(',')[0])}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="График за 90 дней: от ${esc(fmtV(mn))} до ${esc(fmtV(mx))} ${esc(u)}" style="color:var(--hint)">${grid}${pts.length > 1 ? `<polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : ''}${dots}</svg>
+    <div class="vax"><span>${esc(nice(lo).split(',')[0])}</span><span>мин ${esc(fmtV(mn))} · макс ${esc(fmtV(mx))}</span><span>сегодня</span></div>
+    <div class="vchips"><span>за 7 дн: ${sgn(delta(7))}</span><span>за 30 дн: ${sgn(delta(30))}</span><span>записей: ${all.length}</span></div>
+    <details><summary class="link" style="list-style:none;cursor:pointer;margin-top:6px">Цифрами</summary><table class="mtable">${rows}</table></details></div>`;
 }
 const STN = { '1': 'сделано', '0': 'не сделано', 's': 'пропуск', 't': 'сегодня, ещё не отмечено', '-': 'не по плану', '.': 'нет данных' };
 function heatHtml(g) {
@@ -479,6 +517,7 @@ function rowHtml(x, future, late) {
   if (x.isNew) tags.push('<span class="tag new">новая</span>');
   else if (x.del) tags.push('<span class="tag del">удаляется</span>');
   else if (x.changed) tags.push('<span class="tag chg">• изменено</span>');
+  if (x.kind === 'plan' && x.n && !x.del) { const hb = habit(x.n); if (hb && hb.vu) { const v = valOf(x.n, x.dt); if (v != null) tags.push(`<span class="tag val">${esc(fmtV(v))} ${esc(hb.vu)}</span>`); } }
   if (x.o || (x.l && x.l.length)) tags.push('<span>ⓘ подробнее</span>');
   const left = (x.kind === 'plan' && !x.del)
     ? `<button class="check" type="button" data-act="toggle" aria-label="${x.s === 1 ? 'Снять отметку' : 'Отметить'}: ${esc(x.t)}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
@@ -577,6 +616,7 @@ function menu(x) {
   else if (x.kind === 'fut') acts.push(x.s === 2 ? ['unskipf', '↩️ Вернуть в этот день'] : ['skipf', '⏭ Пропустить в этот день']);
   else if (x.kind === 'once') { if (x.del) acts.push(['undelo', '↩️ Не удалять']); else { acts.push(['edit', '✏️ Изменить (текст, время, день)']); acts.push(['delo', '🗑 Удалить']); } }
   else if (x.kind === 'new') { acts.push(['edit', '✏️ Изменить']); acts.push(['deln', '🗑 Убрать']); }
+  if (x.kind === 'plan' && !x.del && x.n && (habit(x.n) || {}).vu && x.dt <= P.td) acts.push(['val', `📝 ${valOf(x.n, x.dt) == null ? 'Записать' : 'Изменить'}: ${habit(x.n).vu}`]);
   if (x.n) { acts.push(['rename', '✏️ Переименовать привычку']); acts.push(['habit', '🔁 Время и повтор — скажи Джарвису']); }
   openSheet(`<h3>${x.e ? esc(x.e) + ' ' : ''}${esc(x.t)}</h3><p class="sub">${esc(nice(x.dt))}${x.h ? ' · ' + esc(x.h) : ''}${x.n ? ' · привычка' : ''}</p>
     ${tip ? `<div class="acts" style="margin-bottom:10px">${tip}</div>` : ''}
@@ -587,6 +627,7 @@ function menu(x) {
     if (a === 'link') { const l = x.l[Number(b.dataset.i)]; if (l && /^https?:\/\//.test(l[1])) { if (tg && tg.openLink) tg.openLink(l[1]); else window.open(l[1], '_blank', 'noopener'); } return; }
     if (a === 'habit') { alert('Время, дни повтора и новые привычки — голосом или текстом Джарвису в боте, например: «Зарядку перенеси на 7:30».'); return; }
     if (a === 'rename') { renameForm(x); return; }
+    if (a === 'val') { askValue(x); return; }
     if (a === 'edit') { form(x); return; }
     if (a === 'done') setStatus(x, 1); else if (a === 'undone' || a === 'open') setStatus(x, 0);
     else if (a === 'skip') setStatus(x, 2); else if (a === 'move') setStatus(x, 3);
@@ -596,6 +637,28 @@ function menu(x) {
     else if (a === 'deln') ops.delete(x.key);
     haptic('impactOccurred', 'light');
     closeSheet();
+  };
+}
+
+// Число к привычке (вес): шторка с цифровой клавиатурой
+function askValue(x) {
+  const hb = habit(x.n), cur = valOf(x.n, x.dt);
+  openSheet(`<h3>${hb.e ? esc(hb.e) + ' ' : ''}${esc(hTitle(hb))}</h3><p class="sub">${esc(nice(x.dt))} · сколько, ${esc(hb.vu)}?</p>
+    <div class="form vform"><input id="vIn" type="text" inputmode="decimal" autocomplete="off" placeholder="например 70,5" value="${cur == null ? '' : esc(fmtV(cur))}">
+    <button type="button" class="primary" id="vOk" style="margin-top:12px">Записать</button>
+    <div class="acts" style="margin-top:9px"><button type="button" id="vSkip">Без числа</button>${cur == null ? '' : '<button type="button" class="danger" id="vDel">Стереть число</button>'}</div></div>`);
+  setTimeout(() => { const i = document.getElementById('vIn'); i && i.focus(); }, 300);
+  sheet.onclick = ev => {
+    const key = `v|${x.dt}|${x.n}`, base = (P.vals && P.vals[x.n] && P.vals[x.n][x.dt]);
+    if (ev.target.closest('#vSkip')) { closeSheet(); return; }
+    if (ev.target.closest('#vDel')) { if (base == null) ops.delete(key); else ops.set(key, ['v', x.dt, x.n, null]); haptic('impactOccurred', 'light'); closeSheet(); return; }
+    if (!ev.target.closest('#vOk')) return;
+    const raw = document.getElementById('vIn').value.replace(/\s+/g, '').replace(',', '.');
+    const v = Number(raw);
+    if (!raw || !isFinite(v) || v <= 0 || v >= 1000) { haptic('notificationOccurred', 'error'); document.getElementById('vIn').focus(); return; }
+    const r = Math.round(v * 100) / 100;
+    if (base === r) ops.delete(key); else ops.set(key, ['v', x.dt, x.n, r]);
+    haptic('notificationOccurred', 'success'); closeSheet();
   };
 }
 
@@ -662,8 +725,10 @@ document.getElementById('app').addEventListener('click', ev => {
   if (a === 'stat-open') { const n = Number(b.closest('.hcard').dataset.n); openStat[n] = !openStat[n]; render(); return; }
   const x = findItem(b); if (!x) return;
   if (a === 'toggle') {
-    setStatus(x, x.s === 1 ? 0 : 1); haptic('impactOccurred', 'light');
+    const marking = x.s !== 1;
+    setStatus(x, marking ? 1 : 0); haptic('impactOccurred', 'light');
     render();
+    if (marking && x.kind === 'plan' && x.n && (habit(x.n) || {}).vu && x.dt <= P.td) { askValue(x); return; }
     const st = dayStats(sel); if (st.total && st.done === st.total) { haptic('notificationOccurred', 'success'); const r = document.getElementById('ring'); r && r.classList.add('pop'); }
   } else if (a === 'menu') menu(x);
 });
