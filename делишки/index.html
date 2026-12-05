@@ -181,7 +181,17 @@ main{max-width:640px;margin:0 auto;padding:calc(10px + var(--top)) 12px calc(120
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTelegram = !!(tg && tg.platform && tg.platform !== 'unknown');
 if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
-const canSave = !!(inTelegram && typeof tg.sendData === 'function');
+// Облако (05.12.2026): данные и правки идут через облачную функцию Яндекса, подпись Telegram (initData) подтверждает, что это владелец.
+// Адрес функции не секретный: без подписи Telegram функция ничего не отдаёт.
+const API_URL = 'https://functions.yandexcloud.net/d4ehipomuv74to1kd8b4';
+const initData = (tg && tg.initData) || '';
+const useCloud = !!(API_URL && !API_URL.startsWith('__') && initData);
+const canSave = useCloud;
+async function api(body) {
+  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(Object.assign({ initData }, body)) });
+  if (!r.ok) throw new Error('http' + r.status);
+  return r.json();
+}
 
 // ---------- утилиты ----------
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -209,6 +219,7 @@ function param(name) {
   return null;
 }
 async function readPayload() {
+  if (useCloud) return await api({ op: 'state' });
   const z = param('z');
   if (z) {
     if (typeof DecompressionStream === 'undefined') throw new Error('old');
@@ -320,7 +331,7 @@ function render() {
   if (!P) { app.innerHTML = '<div class="empty">Данные не пришли.<br>Открой «Делишки» кнопкой внизу чата с ботом.</div>'; return; }
   const minDt = add(P.td, -7), maxDt = add(P.td, MAX_AHEAD);
   let h = `<div class="top"><h1>Делишки</h1><small>данные на ${esc(P.at || '')}</small></div>`;
-  if (!canSave && !P.demo) h += '<div class="warn">Сохранять правки можно, только если открыть приложение <b>кнопкой «📋 Делишки» внизу чата</b>. Сейчас — только просмотр.</div>';
+  if (!canSave && !P.demo) h += '<div class="warn">Сохранять правки можно, только если открыть приложение <b>из Telegram</b> (кнопка «📋 Делишки»). Сейчас — только просмотр.</div>';
   if (P.legacy) h += '<div class="warn">Пока доступен только сегодняшний день — календарь заработает после обновления данных.</div>';
   if (P.st) h += `<div class="tabs" role="tablist"><button type="button" role="tab" data-act="view" data-v="day" class="${view === 'day' ? 'on' : ''}">📋 Дела</button><button type="button" role="tab" data-act="view" data-v="stats" class="${view === 'stats' ? 'on' : ''}">📊 Статистика</button></div>`;
   if (view === 'stats' && P.st) { app.innerHTML = h + statsHtml(); document.getElementById('fab').style.display = 'none'; updateSave(); return; }
@@ -502,16 +513,39 @@ function updateSave() {
     document.getElementById('savebar').style.display = 'none';
   } else {
     const bar = document.getElementById('savebar'); bar.style.display = n ? 'block' : 'none';
-    document.getElementById('saveBtn').textContent = text + (canSave ? '' : ' (только из кнопки внизу чата)');
+    document.getElementById('saveBtn').textContent = text + (canSave ? '' : ' (только из Telegram)');
   }
 }
-function save() {
-  if (!ops.size) return;
-  if (!canSave) { haptic('notificationOccurred', 'error'); alert('Сохранить можно, только если открыть «Делишки» кнопкой внизу чата.'); return; }
-  const payload = JSON.stringify({ v: 2, ops: [...ops.values()] });
-  if (new TextEncoder().encode(payload).length > 4096) { alert('Слишком много правок за раз. Сохрани часть, потом остальное.'); return; }
+let saving = false;
+async function save() {
+  if (!ops.size || saving) return;
+  if (!canSave) { haptic('notificationOccurred', 'error'); alert('Сохранить можно, только если открыть «Делишки» из Telegram (кнопка «📋 Делишки»).'); return; }
+  saving = true;
   try { tg.MainButton.showProgress(); } catch (e) {}
-  tg.sendData(payload);   // Telegram закроет приложение и передаст правки боту
+  try {
+    const sent = [...ops.entries()];
+    const p = await api({ op: 'save', ops: sent.map(e => e[1]) });
+    for (const [k] of sent) ops.delete(k);        // правки, сделанные пока шло сохранение, остаются
+    adopt(p); haptic('notificationOccurred', 'success');
+    if (p.res && p.res.rejected) alert(`Не принято правок: ${p.res.rejected}. Остальные сохранены.`);
+  } catch (e) {
+    haptic('notificationOccurred', 'error');
+    alert('Не удалось сохранить: нет связи с облаком. Правки остались в приложении — попробуй ещё раз.');
+  }
+  try { tg.MainButton.hideProgress(); } catch (e) {}
+  saving = false; render();
+}
+// принять свежие данные от облака, оставив выбранный день, если он ещё в диапазоне
+function adopt(p) {
+  const keepSel = sel, oldTd = P && P.td;
+  P = p; P.h = P.h || []; P.days = P.days || []; P.once = P.once || []; P.fs = P.fs || {};
+  sel = (keepSel && oldTd === P.td && keepSel >= add(P.td, -7) && keepSel <= add(P.td, MAX_AHEAD)) ? keepSel : P.td;
+  weekStart = mondayOf(sel);
+}
+// обновить данные из облака (новый день, правки с другого устройства), если нет несохранённых правок
+async function refresh() {
+  if (!useCloud || !P || ops.size || saving || sheet.classList.contains('open')) return;
+  try { adopt(await api({ op: 'state' })); render(); } catch (e) {}
 }
 
 // ---------- шторка ----------
@@ -646,9 +680,14 @@ readPayload().then(p => {
   P = p;
   if (P) { P.h = P.h || []; P.days = P.days || []; P.once = P.once || []; P.fs = P.fs || {}; sel = P.td; weekStart = mondayOf(P.td); }
   render();
-  setInterval(() => { if (P && sel === P.td && !sheet.classList.contains('open')) render(); }, 60000);
+  setInterval(() => {
+    if (!P || sheet.classList.contains('open')) return;
+    if (useCloud && S(new Date()) !== P.td) { refresh(); return; }   // наступил новый день, пока приложение открыто
+    if (sel === P.td) render();
+  }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 }).catch(e => {
-  document.getElementById('app').innerHTML = `<div class="empty">${e && e.message === 'old' ? 'Обнови Telegram — эта версия не умеет распаковывать данные.' : 'Не получилось прочитать данные. Открой «Делишки» кнопкой внизу чата ещё раз.'}</div>`;
+  document.getElementById('app').innerHTML = `<div class="empty">${e && e.message === 'old' ? 'Обнови Telegram — эта версия не умеет распаковывать данные.' : useCloud ? 'Нет связи с облаком. Проверь интернет и открой «Делишки» ещё раз.' : 'Не получилось прочитать данные. Открой «Делишки» из Telegram ещё раз.'}</div>`;
 });
 </script>
 </body>
